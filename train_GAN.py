@@ -11,21 +11,23 @@ import multiprocessing.process
 import sys
 k_fold = sys.argv
 
-def process_gan_training(k_fold: int, EPOCH_RESUME_FROM = 0, MAX_RAM_GB = 4):
+PROJ_NAME = "DualDataset"
+
+def process_gan_training(k_fold: int, EPOCH_RESUME_FROM = 0, MAX_RAM_GB = 4, max_epochs: int = 300):
+    global PROJ_NAME
     import TSA
     import tools
-    import analysis as A
+    # import analysis as A
     import importlib
     import numpy as np
     import os
 
     latent_dim = 100
     
-    PROJ_NAME = "SchoolGAN_Folded"
-    TSA.setup_proj(PROJ_NAME, ignore_folds=False)
+    TSA.setup_proj(PROJ_NAME, 'ab', ignore_folds=False)
     
     # Data
-    Segments = tools.load_segments(splitSegments=TSA.cv_select_k_fold(k_fold))
+    Segments = tools.load_segments('ab', splitSegments=TSA.cv_select_k_fold(k_fold))
     XY_spl = tools.seg2XY(Segments)
     X = [XY_spl['tr'][0], XY_spl['te'][0]]
     X = np.concatenate(X, axis=0)
@@ -53,8 +55,8 @@ def process_gan_training(k_fold: int, EPOCH_RESUME_FROM = 0, MAX_RAM_GB = 4):
 
     if EPOCH_RESUME_FROM > 0:
         EPOCH_LAST = EPOCH_RESUME_FROM
-        discriminator, _ = TSA.checkpoint_model_read(f"/SchoolGAN2_{EPOCH_LAST}/disc", cv_k=k_fold, exp_name=None)
-        generator, _ = TSA.checkpoint_model_read(f"/SchoolGAN2_{EPOCH_LAST}/gen", cv_k=k_fold, exp_name=None)
+        discriminator, _ = TSA.checkpoint_model_read(f"GAN2_{EPOCH_LAST}/disc", cv_k=k_fold, exp_name=None)
+        generator, _ = TSA.checkpoint_model_read(f"GAN2_{EPOCH_LAST}/gen", cv_k=k_fold, exp_name=None)
     else:
         from tensorflow.keras.layers import Layer
         from keras.saving import register_keras_serializable
@@ -508,9 +510,13 @@ def process_gan_training(k_fold: int, EPOCH_RESUME_FROM = 0, MAX_RAM_GB = 4):
             tic = time.time()
         
         # Save network periodically
-        if epoch % 50 == 0:
-            TSA.checkpoint_model_write(f"/SchoolGAN2_{epoch}/gen", generator, cv_k=k_fold, exp_name=None)
-            TSA.checkpoint_model_write(f"/SchoolGAN2_{epoch}/disc", discriminator, cv_k=k_fold, exp_name=None)
+        if epoch % 50 == 0 or epoch <= 2 or epoch == max_epochs:
+            print("SAVING MODELS")
+            TSA.checkpoint_model_write(f"GAN2_{epoch}/gen", generator, cv_k=k_fold, exp_name=None)
+            TSA.checkpoint_model_write(f"GAN2_{epoch}/disc", discriminator, cv_k=k_fold, exp_name=None)
+
+        if epoch == max_epochs:
+            return
         
         epoch += 1
         del Primes, Qualified
@@ -519,7 +525,7 @@ def process_gan_training(k_fold: int, EPOCH_RESUME_FROM = 0, MAX_RAM_GB = 4):
 
 if __name__ == "__main__":
     # k_fold = int(sys.argv[1])
-    MAX_EPOCHS = 2500
+    MAX_EPOCHS = 300
     MAX_RAM_GB = 5
     
     import multiprocessing
@@ -531,13 +537,13 @@ if __name__ == "__main__":
         def find_last_saved_epoch():
             import os
             try:
-                all = os.listdir(f"./Output/Models/SchoolGAN_Folded/{k_fold}/None/Saved")
+                all = os.listdir(f"./Output/Models/{PROJ_NAME}/{k_fold}/None/Saved")
             except:
                 all = []
             if len(all) == 0:
                 return 0
             else:
-                all_epochs = [int(name.split("_")[1]) for name in all]
+                all_epochs = [int(name.split("_")[1]) for name in all if name[0] != '_']
                 return max(all_epochs)
 
         while True:
@@ -546,7 +552,7 @@ if __name__ == "__main__":
                 print("Maximum epochs is already reached")
                 break
             print("Resuming from epoch %d" % epoch_resume)
-            p = multiprocessing.Process(target=process_gan_training, args=(k_fold, epoch_resume, 5))
+            p = multiprocessing.Process(target=process_gan_training, args=(k_fold, epoch_resume, 5, 300))
             p.start()
             print("PROCESS STARTED!")
             p.join()
