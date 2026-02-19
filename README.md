@@ -4,7 +4,8 @@ This is the repository for the "Bayesian Edge Cloud Architecture" BELT. The repo
 1. If you want to run the codes that support the paper, start from the following section.
 
 # Dataset
-The dataset is available in [Click here to open the link to the dataset](https://drive.google.com/file/d/1bbud31il9h6P1Dp5jG9wiTGbOcZ0Ox6S/view?usp=drive_link).
+The dataset is available in GDF [Click here to open the link to the dataset](https://drive.google.com/file/d/1bbud31il9h6P1Dp5jG9wiTGbOcZ0Ox6S/view?usp=drive_link).
+
 
 # Original paper experiments
 **Step 1:** Use `segmentation.ipynb` notebook to parse Graz datasets (both) and create data segments. *If you want to parse data without understanding the method, just skip to `Dataset Preparation` section and execute the notebook from there.*

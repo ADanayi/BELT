@@ -1,12 +1,3 @@
-"""
- * بسم الله الرحمن الرحیم
- * author: ARC
- * created on 03-02-2025-10h-44m
- * copyright 2025
- * Microblog (Fa): t.me/TheARCChannel 
- * (I do not gaurantee you will like what I write in my microblog! Truth is not always sweet.) 
-"""
-
 import multiprocessing.process
 import sys
 k_fold = sys.argv
